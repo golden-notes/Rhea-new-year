@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#141326" />
+  <title>Rhea · 2027 Retro USA</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bungee&family=Pacifico&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --bg-night: #141326;
+      --diner-red: #ff3b5c;
+      --diner-teal: #2ee6d6;
+      --diner-cream: #fff5e1;
+      --diner-gold: #ffbe3b;
+      --chrome: #d8e2ec;
+      --ink: #1b1730;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--diner-cream);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 59, 92, 0.22), transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(46, 230, 214, 0.16), transparent 50%),
+        linear-gradient(180deg, #100f20 0%, #1d1a38 68%, #281b35 100%);
+      overscroll-behavior: none;
+    }
+
+    /* Subtle Retro Diner Checkerboard Strip at Bottom */
+    body::after {
+      content: '';
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 68px;
+      background-image:
+        linear-gradient(45deg, rgba(255, 245, 225, 0.08) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 245, 225, 0.08) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 245, 225, 0.08) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 245, 225, 0.08) 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+      mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .font-script {
+      font-family: 'Pacifico', cursive;
+    }
+    .font-display {
+      font-family: 'Bungee', sans-serif;
+    }
+
+    /* FOREGROUND Canvas: Confetti, Stars & Crackers pour IN FRONT of text & cards */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Opening Neon Diner Sign Cover */
+    #cover {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 59, 92, 0.25), transparent 55%),
+        linear-gradient(175deg, #100f20 0%, #231936 100%);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.55s ease,
+                  visibility 0.7s;
+    }
+    #cover.opened {
+      transform: scale(1.08) translateY(-100%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .neon-sign {
+      padding: 1.5rem 2.2rem;
+      border-radius: 26px;
+      background: #17142b;
+      border: 3px solid var(--diner-teal);
+      box-shadow:
+        0 0 22px rgba(46, 230, 214, 0.55),
+        inset 0 0 18px rgba(46, 230, 214, 0.25),
+        0 18px 40px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      animation: neonPulse 2.4s ease-in-out infinite;
+    }
+    .neon-sign:active {
+      transform: scale(0.94);
+    }
+    @keyframes neonPulse {
+      0%, 100% { box-shadow: 0 0 18px rgba(46, 230, 214, 0.5), inset 0 0 14px rgba(46, 230, 214, 0.22); }
+      50% { box-shadow: 0 0 32px rgba(46, 230, 214, 0.85), inset 0 0 24px rgba(46, 230, 214, 0.38); }
+    }
+
+    .neon-pink-text {
+      color: #ffdbe3;
+      text-shadow:
+        0 0 8px var(--diner-red),
+        0 0 18px var(--diner-red),
+        0 0 32px rgba(255, 59, 92, 0.75);
+    }
+
+    /* Main Mobile Shell */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        16px
+        max(20px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      margin: 12px 0;
+    }
+
+    /* Chrome-Rimmed Retro Diner Card */
+    .retro-card {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(165deg, rgba(255, 245, 225, 0.96), rgba(255, 234, 207, 0.94));
+      color: var(--ink);
+      border-radius: 28px;
+      border: 4px solid #ffffff;
+      box-shadow:
+        0 0 0 2px var(--diner-red),
+        0 20px 44px rgba(0, 0, 0, 0.42);
+      padding: 1.45rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px) scale(0.96);
+      pointer-events: none;
+      transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .retro-card.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Chapter 1: Jukebox Vinyl Buttons */
+    .jukebox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 310px;
+      margin: 0.9rem 0;
+    }
+    .vinyl-btn {
+      padding: 0.85rem 0.65rem;
+      border-radius: 16px;
+      background: #1d1a38;
+      color: var(--diner-cream);
+      border: 2px solid var(--diner-teal);
+      box-shadow: 0 6px 0 #0f0d21;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .vinyl-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0f0d21;
+    }
+    .vinyl-btn.played {
+      background: var(--diner-red);
+      border-color: var(--diner-gold);
+      box-shadow: 0 6px 0 #9e1b35;
+    }
+
+    /* Chapter 2: Polaroid Photo Card */
+    .polaroid-frame {
+      width: 230px;
+      background: #ffffff;
+      padding: 12px 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 14px 28px rgba(27, 23, 48, 0.28);
+      transform: rotate(-2deg);
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      margin: 0.85rem 0;
+    }
+    .polaroid-frame:active {
+      transform: scale(0.95) rotate(0deg);
+    }
+    .polaroid-screen {
+      width: 100%;
+      height: 132px;
+      border-radius: 4px;
+      background: #231e3d;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+      color: var(--diner-cream);
+      transition: background 0.6s ease, filter 0.6s ease;
+    }
+    .polaroid-screen.developed {
+      background: linear-gradient(135deg, #ff3b5c 0%, #ffbe3b 100%);
+      color: #1b1730;
+    }
+
+    /* Chapter 3: Finale Button */
+    .finale-btn {
+      padding: 0.95rem 1.7rem;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ff3b5c 0%, #ff7b54 100%);
+      color: #fff;
+      font-family: 'Bungee', sans-serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      border: 3px solid #fff;
+      box-shadow: 0 8px 0 #9e1b35, 0 16px 28px rgba(255, 59, 92, 0.38);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .finale-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #9e1b35;
+    }
+
+    .dot-nav {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: rgba(255, 245, 225, 0.35);
+      transition: all 0.3s ease;
+    }
+    .dot-nav.active {
+      width: 28px;
+      background: var(--diner-teal);
+      box-shadow: 0 0 10px rgba(46, 230, 214, 0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Foreground FX Canvas: Always pours IN FRONT of cards & text -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Opening Neon Sign Cover -->
+  <div id="cover">
+    <p class="text-[11px] uppercase tracking-[0.28em] text-[#2ee6d6] font-bold mb-6">
+      Route 2027 · Special Edition
+    </p>
+
+    <button id="open-sign" class="neon-sign" aria-label="Open Rhea's Retro 2027 Card">
+      <p class="font-display text-xs tracking-[0.22em] text-[#ffbe3b] mb-2">
+        OPEN 24/7
+      </p>
+      <p class="font-script text-5xl neon-pink-text leading-tight">
+        For Rhea
+      </p>
+      <p class="font-display text-xs tracking-[0.2em] text-[#2ee6d6] mt-3">
+        Happy New Year 2027
+      </p>
+    </button>
+
+    <p class="mt-8 text-xs uppercase tracking-[0.22em] text-[#fff5e1]/75">
+      Tap the neon sign to enter
+    </p>
+  </div>
+
+  <!-- Main App -->
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="flex items-center justify-between px-1">
+      <span class="font-script text-2xl neon-pink-text">
+        Rhea ’27
+      </span>
+      <button
+        id="sound-btn"
+        class="px-3.5 py-1.5 rounded-full bg-[#1d1a38]/90 border-2 border-[#2ee6d6] text-[11px] font-bold uppercase tracking-wider text-[#2ee6d6] flex items-center gap-1.5"
+      >
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound</span>
+      </button>
+    </header>
+
+    <!-- Cards -->
+    <main class="stage">
+
+      <!-- Chapter 1: Retro Jukebox -->
+      <section class="retro-card active" data-page="0">
+        <span class="font-display text-[10px] tracking-[0.18em] text-[#ff3b5c]">
+          Track List · Jukebox ’27
+        </span>
+        <h2 class="font-script text-4xl text-[#1b1730] mt-1">
+          Press play on your year
+        </h2>
+
+        <div class="jukebox-grid">
+          <button
+            class="vinyl-btn"
+            data-wish="May 2027 bring you bold adventures, big wins, and zero regrets! 🇺🇸✨"
+          >
+            <div class="text-xl mb-1">💿</div>
+            <div class="font-display text-[10px] tracking-wider">Big Wins</div>
+          </button>
+          <button
+            class="vinyl-btn"
+            data-wish="Here’s to unforgettable road trips, late-night playlists, and real laughs. 🚗🎶"
+          >
+            <div class="text-xl mb-1">🚗</div>
+            <div class="font-display text-[10px] tracking-wider">Road Trips</div>
+          </button>
+          <button
+            class="vinyl-btn"
+            data-wish="May you always stay true to your vibe and be surrounded by genuine people. 💖"
+          >
+            <div class="text-xl mb-1">🥤</div>
+            <div class="font-display text-[10px] tracking-wider">Good Vibes</div>
+          </button>
+          <button
+            class="vinyl-btn"
+            data-wish="Wishing you glowing health, calm mornings, and effortless happiness every day. 🌟"
+          >
+            <div class="text-xl mb-1">⭐</div>
+            <div class="font-display text-[10px] tracking-wider">True Peace</div>
+          </button>
+        </div>
+
+        <div class="w-full max-w-[310px] min-h-[68px] px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#1b1730]/15 flex items-center justify-center">
+          <p id="jukebox-msg" class="text-xs font-bold text-[#1b1730] leading-relaxed">
+            Tap each vinyl button to spin up your 2027 wishes!
+          </p>
+        </div>
+      </section>
+
+      <!-- Chapter 2: Instant Polaroid -->
+      <section class="retro-card" data-page="1">
+        <span class="font-display text-[10px] tracking-[0.18em] text-[#ff3b5c]">
+          Snapshot · Retro Polaroid
+        </span>
+        <h2 class="font-script text-4xl text-[#1b1730] mt-1">
+          A note for you, Rhea
+        </h2>
+
+        <button class="polaroid-frame" id="polaroid-btn" aria-label="Tap to develop Polaroid">
+          <div class="polaroid-screen" id="polaroid-screen">
+            <span class="text-2xl mb-1" id="polaroid-emoji">📷</span>
+            <p class="text-xs font-bold leading-snug" id="polaroid-text">
+              Tap to snap &amp; develop your 2027 Polaroid!
+            </p>
+          </div>
+          <p class="font-script text-lg text-[#ff3b5c] mt-2">Rhea · Jan 2027</p>
+        </button>
+
+        <p class="text-[11px] font-semibold text-[#564d6b] max-w-[260px]">
+          Every time you tap, confetti bursts right across the photo!
+        </p>
+      </section>
+
+      <!-- Chapter 3: Finale -->
+      <section class="retro-card" data-page="2">
+        <span class="font-display text-[10px] tracking-[0.18em] text-[#ff3b5c]">
+          Finale · Route 2027
+        </span>
+        <h2 class="font-script text-4xl text-[#1b1730] mt-1 mb-2">
+          Stay classic, Rhea!
+        </h2>
+        <p class="text-sm font-medium text-[#3c3452] max-w-[280px] leading-relaxed mb-6">
+          You’ve got that rare, effortless energy that makes every moment brighter. Wishing you a legendary 2027 filled with laughter, growth, freedom, and everything you’ve been dreaming of.
+        </p>
+
+        <button id="finale-btn" class="finale-btn">
+          🎆 Launch 2027 Fireworks
+        </button>
+      </section>
+    </main>
+
+    <!-- Bottom Nav -->
+    <footer class="flex items-center justify-between px-1">
+      <button
+        id="prev-btn"
+        class="w-11 h-11 rounded-full bg-[#1d1a38]/90 border-2 border-[#fff5e1]/40 text-[#fff5e1] font-bold flex items-center justify-center active:scale-90 transition"
+        aria-label="Previous"
+      >
+        ←
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span class="dot-nav active"></span>
+        <span class="dot-nav"></span>
+        <span class="dot-nav"></span>
+      </div>
+
+      <button
+        id="next-btn"
+        class="px-5 h-11 rounded-full bg-[#2ee6d6] text-[#141326] font-display text-[11px] tracking-wider active:scale-95 transition shadow-lg"
+      >
+        Next →
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+       * 1. Retro Synth Chimes + "Billie Jean" Inspired Groove
+       *    (Synthesized live with Web Audio API — no external files)
+       * --------------------------------------------------------- */
+      let audioCtx = null;
+      let masterGain = null;
+      let soundOn = true;
+      let grooveTimer = null;
+      let nextNoteTime = 0;
+      let beatStep = 0;
+      let snareBuffer = null;
+      let hatBuffer = null;
+
+      // Iconic F# minor 8th-note synth bassline pattern (freq in Hz)
+      const bassPattern = [
+        185.00, 138.59, 164.81, 185.00, // F#3  C#3  E3   F#3
+        164.81, 138.59, 123.47, 138.59  // E3   C#3  B2   C#3
+      ];
+
+      function createNoiseBuffer(duration) {
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        return buffer;
+      }
+
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC({ latencyHint: 'playback' });
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.85;
+            masterGain.connect(audioCtx.destination);
+            snareBuffer = createNoiseBuffer(0.09);
+            hatBuffer = createNoiseBuffer(0.035);
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          if (!grooveTimer && soundOn) startGroove();
+        } catch (e) {}
+      }
+
+      function playKick(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, time);
+        osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
+        gain.gain.setValueAtTime(0.22, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(time);
+        osc.stop(time + 0.18);
+      }
+
+      function playSnare(time) {
+        if (!snareBuffer) return;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = snareBuffer;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.085, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+        noise.connect(gain);
+        gain.connect(masterGain);
+        noise.start(time);
+        noise.stop(time + 0.1);
+      }
+
+      function playHat(time) {
+        if (!hatBuffer) return;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = hatBuffer;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.028, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.032);
+        noise.connect(gain);
+        gain.connect(masterGain);
+        noise.start(time);
+        noise.stop(time + 0.038);
+      }
+
+      function playBass(freq, time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq / 2, time);
+        gain.gain.setValueAtTime(0.24, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.21);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(time);
+        osc.stop(time + 0.22);
+      }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          if (!grooveTimer && soundOn) startGroove();
+        } catch (e) {}
+      }
+
+      function playKick(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, time);
+        osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
+        gain.gain.setValueAtTime(0.18, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.2);
+      }
+
+      function playSnare(time) {
+        if (!snareBuffer) return;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = snareBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1100;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.075, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(time);
+        noise.stop(time + 0.12);
+      }
+
+      function playHat(time) {
+        if (!hatBuffer) return;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = hatBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 6500;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.025, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(time);
+        noise.stop(time + 0.045);
+      }
+
+      function playBass(freq, time) {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq / 2, time); // punchy octave lower
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, time);
+        filter.frequency.exponentialRampToValueAtTime(190, time + 0.22);
+        gain.gain.setValueAtTime(0.11, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.23);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.25);
+      }
+
+      function scheduleStep(step, time) {
+        // Classic four-on-the-floor kick + snare on 2 & 4 + crisp 8th hi-hat
+        if (step % 2 === 0) playKick(time);
+        if (step === 2 || step === 6) playSnare(time);
+        playHat(time);
+
+        // Iconic pumping bassline
+        playBass(bassPattern[step], time);
+      }
+
+      function scheduler() {
+        if (!audioCtx || !soundOn || audioCtx.state !== 'running') return;
+        const stepDuration = 0.2564; // ~117 BPM 8th notes
+        const scheduleAheadTime = 0.35; // Larger buffer for smooth mobile playback
+
+        if (nextNoteTime < audioCtx.currentTime - 0.1) {
+          nextNoteTime = audioCtx.currentTime + 0.05;
+        }
+
+        while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+          scheduleStep(beatStep % 8, nextNoteTime);
+          nextNoteTime += stepDuration;
+          beatStep++;
+        }
+      }
+
+      function startGroove() {
+        if (grooveTimer || !audioCtx) return;
+        nextNoteTime = audioCtx.currentTime + 0.08;
+        grooveTimer = setInterval(scheduler, 60);
+      }
+      }
+
+      function startGroove() {
+        if (grooveTimer || !audioCtx) return;
+        nextNoteTime = audioCtx.currentTime + 0.05;
+        grooveTimer = setInterval(scheduler, 25);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && audioCtx && soundOn) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          nextNoteTime = audioCtx.currentTime + 0.05;
+        }
+      });
+
+      function playTone(freq, type = 'triangle', vol = 0.06, dur = 0.4) {
+        if (!audioCtx || !soundOn) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(masterGain || audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.04);
+      }
+
+      function playPopChord() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+          setTimeout(() => playTone(f, 'triangle', 0.055, 0.45), i * 65)
+        );
+      }
+
+      document.getElementById('sound-btn').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('sound-icon').textContent = soundOn ? '🔊' : '🔇';
+        document.getElementById('sound-label').textContent = soundOn ? 'Sound' : 'Muted';
+        if (soundOn) {
+          initAudio();
+          playTone(659.25);
+        }
+      });
+
+      /* ---------------------------------------------------------
+       * 2. FOREGROUND Confetti, Retro Stars & Firecracker Canvas
+       *    (z-index: 60 so everything pours IN FRONT of text!)
+       * --------------------------------------------------------- */
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let particles = [];
+      const retroColors = ['#ff3b5c', '#2ee6d6', '#ffbe3b', '#fff5e1', '#ff7b54', '#a78bfa'];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnForegroundBurst(x, y, count = 42, speedMult = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (2.6 + Math.random() * 6.5) * speedMult;
+          const shapes = ['rect', 'circle', 'star'];
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.6,
+            size: 4 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.22,
+            alpha: 1,
+            color: retroColors[Math.floor(Math.random() * retroColors.length)],
+            shape: shapes[Math.floor(Math.random() * shapes.length)]
+          });
+        }
+      }
+
+      function spawnForegroundRain(count = 26) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * W,
+            y: -15 - Math.random() * 80,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: 2.8 + Math.random() * 3.5,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.16,
+            alpha: 1,
+            color: retroColors[Math.floor(Math.random() * retroColors.length)],
+            shape: Math.random() < 0.35 ? 'star' : 'rect'
+          });
+        }
+      }
+
+      function drawStar(cx, cy, spikes, outerR, innerR) {
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function animateFX() {
+        ctx.clearRect(0, 0, W, H);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 0.14;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          p.alpha -= 0.011;
+
+          if (p.alpha <= 0 || p.y > H + 40) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+          } else if (p.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            drawStar(0, 0, 5, p.size * 0.7, p.size * 0.3);
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animateFX);
+      }
+
+      /* ---------------------------------------------------------
+       * 3. Opening Neon Sign & Navigation
+       * --------------------------------------------------------- */
+      const cover = document.getElementById('cover');
+      document.getElementById('open-sign').addEventListener('click', () => {
+        initAudio();
+        playPopChord();
+        spawnForegroundBurst(W / 2, H / 2, 50, 1.1);
+        spawnForegroundRain(24);
+        cover.classList.add('opened');
+      });
+
+      const cards = document.querySelectorAll('.retro-card');
+      const dots = document.querySelectorAll('.dot-nav');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      let currentPage = 0;
+
+      function updatePages() {
+        cards.forEach((c, i) => c.classList.toggle('active', i === currentPage));
+        dots.forEach((d, i) => d.classList.toggle('active', i === currentPage));
+        prevBtn.style.opacity = currentPage === 0 ? '0.35' : '1';
+        prevBtn.style.pointerEvents = currentPage === 0 ? 'none' : 'auto';
+        nextBtn.textContent = currentPage === cards.length - 1 ? 'Replay ↺' : 'Next →';
+      }
+
+      prevBtn.addEventListener('click', () => {
+        if (currentPage > 0) {
+          initAudio();
+          playTone(440, 'triangle', 0.04, 0.25);
+          currentPage--;
+          updatePages();
+        }
+      });
+      nextBtn.addEventListener('click', () => {
+        initAudio();
+        playTone(587.33, 'triangle', 0.04, 0.25);
+        currentPage = currentPage < cards.length - 1 ? currentPage + 1 : 0;
+        updatePages();
+      });
+
+      /* ---------------------------------------------------------
+       * 4. Chapter I: Jukebox Vinyls
+       * --------------------------------------------------------- */
+      const vinylBtns = document.querySelectorAll('.vinyl-btn');
+      const jukeboxMsg = document.getElementById('jukebox-msg');
+      vinylBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          initAudio();
+          btn.classList.add('played');
+          jukeboxMsg.textContent = btn.dataset.wish;
+          const r = btn.getBoundingClientRect();
+          spawnForegroundBurst(r.left + r.width / 2, r.top + r.height / 2, 26, 0.9);
+          playTone([523.25, 587.33, 659.25, 783.99][idx], 'triangle', 0.065, 0.4);
+        });
+      });
+
+      /* ---------------------------------------------------------
+       * 5. Chapter II: Instant Polaroid
+       * --------------------------------------------------------- */
+      const polaroidBtn = document.getElementById('polaroid-btn');
+      const polaroidScreen = document.getElementById('polaroid-screen');
+      const polaroidEmoji = document.getElementById('polaroid-emoji');
+      const polaroidText = document.getElementById('polaroid-text');
+      const polaroidNotes = [
+        '“Cheers to being effortlessly iconic in 2027, Rhea!”',
+        '“May your year be louder with laughs and lighter on stress.”',
+        '“Good coffee, great music, and even better memories ahead.”'
+      ];
+      let pIdx = 0;
+
+      polaroidBtn.addEventListener('click', () => {
+        initAudio();
+        polaroidScreen.classList.add('developed');
+        polaroidEmoji.textContent = '✨';
+        polaroidText.textContent = polaroidNotes[pIdx % polaroidNotes.length];
+        pIdx++;
+        const r = polaroidBtn.getBoundingClientRect();
+        spawnForegroundBurst(r.left + r.width / 2, r.top + r.height / 2, 34, 1);
+        playTone(880, 'sine', 0.055, 0.35);
+      });
+
+      /* ---------------------------------------------------------
+       * 6. Chapter III: Finale Fireworks (Pouring IN FRONT)
+       * --------------------------------------------------------- */
+      document.getElementById('finale-btn').addEventListener('click', () => {
+        initAudio();
+        playPopChord();
+        spawnForegroundRain(40);
+        spawnForegroundBurst(W * 0.25, H * 0.35, 36, 1.15);
+        setTimeout(() => spawnForegroundBurst(W * 0.75, H * 0.4, 36, 1.15), 180);
+        setTimeout(() => spawnForegroundBurst(W * 0.5, H * 0.5, 48, 1.25), 360);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = function () {
+        resizeCanvas();
+        updatePages();
+        animateFX();
+      };
+    })();
+  </script>
+</body>
+</html>
